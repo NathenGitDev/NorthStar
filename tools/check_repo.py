@@ -295,6 +295,27 @@ def check_vertical_tabs_and_keyboard(root=ROOT):
                      "control && shift && event.windows_key_code == VK_NEXT"):
         if required not in handler:
             errors.append(f"CEF tab reordering shortcut is missing: {required}")
+    drag_header = (root / "src/tab_drag_drop/drag_drop_session.h").read_text(encoding="utf-8")
+    drag_source = (root / "src/tab_drag_drop/drag_drop_session.cpp").read_text(encoding="utf-8")
+    target_header = (root / "src/tab_drag_drop/drag_drop_target.h").read_text(encoding="utf-8")
+    target_source = (root / "src/tab_drag_drop/drag_drop_target.cpp").read_text(encoding="utf-8")
+    if ("src/tab_drag_drop/drag_drop_session.cpp" not in cmake or
+            "src/tab_drag_drop/drag_drop_target.cpp" not in cmake or
+            '"src/tab_drag_drop": ("drag_drop_session.h", "drag_drop_session.cpp",' not in layout):
+        errors.append("tab drag-and-drop module must be registered in CMake and project layout")
+    for required in ("Begin", "Update", "IsDragging", "Finish", "Cancel"):
+        if required not in drag_header or "DragDropSession::" + required not in drag_source:
+            errors.append(f"tab drag session is missing state transition: {required}")
+    if ("FindDropTargetIndex" not in target_header or
+            "std::lower_bound" not in target_source):
+        errors.append("tab drag target resolution must be isolated in its module")
+    for required in ('#include "tab_drag_drop/drag_drop_session.h"',
+                     '#include "tab_drag_drop/drag_drop_target.h"',
+                     "GetTabDragSourceIndex", "GetTabDragTargetIndex",
+                     "ApplyTabDragMove", "WM_LBUTTONDOWN", "WM_MOUSEMOVE",
+                     "WM_LBUTTONUP", "IDC_SIZEALL", "g_handler->MoveTab"):
+        if required not in gui:
+            errors.append(f"horizontal and vertical tab drag-and-drop is missing: {required}")
     if "g_find_bar_visible = false" not in gui or "control_id == kFindEditId" not in gui:
         errors.append("find-in-page must start hidden and support Escape from its edit field")
     return errors
