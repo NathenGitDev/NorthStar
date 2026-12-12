@@ -1462,6 +1462,8 @@ LRESULT CALLBACK AddressBarSubclassProc(HWND window, UINT message,
     else if (control && wparam == 'J') action = 23;
     else if (control && (wparam == VK_TAB || wparam == VK_NEXT))
       action = shift ? 6 : 5;
+    else if (control && shift && wparam == VK_PRIOR) action = 29;
+    else if (control && shift && wparam == VK_NEXT) action = 30;
     else if (control && wparam == VK_PRIOR) action = 6;
     else if (alt && wparam == VK_LEFT) action = 7;
     else if (alt && wparam == VK_RIGHT) action = 8;
@@ -1940,6 +1942,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message,
         CycleKeyboardFocus();
       } else if (action == 27) {
         HideFindBar(window);
+      } else if (action == 29 || action == 30) {
+        auto active = g_handler->GetActiveBrowser();
+        if (active) {
+          g_handler->MoveTab(active->GetIdentifier(), action == 29 ? -1 : 1);
+          RefreshTabButtons(window);
+        }
       } else if (action == 20) {
         ChangeZoom(0.5);
       } else if (action == 21) {
