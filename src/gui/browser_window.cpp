@@ -23,6 +23,8 @@
 #include "password_manager_window.h"
 #include "settings_window.h"
 #include "tabs/vertical_tabs_model.h"
+#include "tab_drag_drop/drag_drop_session.h"
+#include "tab_drag_drop/drag_drop_target.h"
 #include "passwords/password_vault.h"
 #include "settings/browser_settings.h"
 #include "ui_theme.h"
@@ -158,6 +160,7 @@ HWND g_vertical_tabs_list = nullptr;
 HWND g_vertical_tabs_heading = nullptr;
 std::vector<int> g_vertical_tab_ids;
 BrowserCtrl::Tabs::VerticalTabsState g_vertical_tabs;
+BrowserCtrl::Tabs::DragDrop::DragDropSession g_tab_drag_session;
 bool g_find_bar_visible = false;
 bool g_session_saved = false;
 BrowserCtrlHandler* g_handler = nullptr;
@@ -1425,11 +1428,96 @@ void CycleKeyboardFocus() {
   }
 }
 
+int GetTabDragItemCount(HWND control, bool vertical) {
+  if (!control) return 0;
+  return vertical ? static_cast<int>(SendMessageW(control, LB_GETCOUNT, 0, 0))
+                  : TabCtrl_GetItemCount(control);
+}
+
+int GetTabDragSourceIndex(HWND control, bool vertical, int x, int y) {
+  if (!control) return -1;
+  if (vertical) {
+    const DWORD hit = static_cast<DWORD>(SendMessageW(
+        control, LB_ITEMFROMPOINT, 0, MAKELPARAM(x, y)));
+    return HIWORD(hit) == 0 ? static_cast<int>(LOWORD(hit)) : -1;
+  }
+  TCHITTESTINFO hit{};
+  hit.pt = POINT{x, y};
+  return TabCtrl_HitTest(control, &hit);
+}
+
+int GetTabDragTargetIndex(HWND control, bool vertical, int coordinate) {
+  const int count = GetTabDragItemCount(control, vertical);
+  std::vector<int> centers;
+  centers.reserve(static_cast<size_t>(std::max(0, count)));
+  for (int i = 0; i < count; ++i) {
+    RECT bounds{};
+    const LRESULT result = vertical
+        ? SendMessageW(control, LB_GETITEMRECT, static_cast<WPARAM>(i),
+                       reinterpret_cast<LPARAM>(&bounds))
+        : (TabCtrl_GetItemRect(control, i, &bounds) ? 0 : LB_ERR);
+    if (result == LB_ERR) continue;
+    centers.push_back(vertical ? (bounds.top + bounds.bottom) / 2
+                               : (bounds.left + bounds.right) / 2);
+  }
+  return BrowserCtrl::Tabs::DragDrop::FindDropTargetIndex(centers, coordinate);
+}
+
+void ApplyTabDragMove(HWND window, bool vertical,
+                      const BrowserCtrl::Tabs::DragDrop::TabMove& move) {
+  if (!g_handler || move.from_index < 0 || move.to_index < 0) return;
+  const auto tabs = g_handler->GetTabs();
+  if (static_cast<size_t>(move.from_index) >= tabs.size() ||
+      static_cast<size_t>(move.to_index) >= tabs.size()) return;
+  const int identifier = vertical
+      ? (static_cast<size_t>(move.from_index) < g_vertical_tab_ids.size()
+          ? g_vertical_tab_ids[static_cast<size_t>(move.from_index)] : -1)
+      : tabs[static_cast<size_t>(move.from_index)].identifier;
+  if (identifier < 0) return;
+  const int direction = move.to_index > move.from_index ? 1 : -1;
+  const int distance = std::abs(move.to_index - move.from_index);
+  for (int step = 0; step < distance; ++step)
+    g_handler->MoveTab(identifier, direction);
+  RefreshTabButtons(window);
+}
+
 LRESULT CALLBACK AddressBarSubclassProc(HWND window, UINT message,
                                         WPARAM wparam, LPARAM lparam,
                                         UINT_PTR subclass_id,
                                         DWORD_PTR reference_data) {
   const int control_id = GetDlgCtrlID(window);
+  if (subclass_id == 3 || subclass_id == 4) {
+    const bool vertical = subclass_id == 4;
+    const int count = GetTabDragItemCount(window, vertical);
+    const int x = static_cast<short>(LOWORD(lparam));
+    const int y = static_cast<short>(HIWORD(lparam));
+    if (message == WM_LBUTTONDOWN) {
+      g_tab_drag_session.Begin(
+          GetTabDragSourceIndex(window, vertical, x, y), count, x, y);
+    } else if ((message == WM_MOUSEMOVE || message == WM_LBUTTONUP) &&
+               (g_tab_drag_session.IsDragging() ||
+                (GetKeyState(VK_LBUTTON) & 0x8000) != 0)) {
+      const int coordinate = vertical ? y : x;
+      const int target = GetTabDragTargetIndex(window, vertical, coordinate);
+      g_tab_drag_session.Update(x, y, target, count,
+          GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
+      if (message == WM_MOUSEMOVE && g_tab_drag_session.IsDragging()) {
+        SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
+        return 0;
+      }
+      if (message == WM_LBUTTONUP) {
+        const bool was_dragging = g_tab_drag_session.IsDragging();
+        const auto move = g_tab_drag_session.Finish(count);
+        if (move) ApplyTabDragMove(GetParent(window), vertical, *move);
+        if (was_dragging || move) {
+          SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+          return 0;
+        }
+      }
+    } else if (message == WM_CANCELMODE || message == WM_CAPTURECHANGED) {
+      g_tab_drag_session.Cancel();
+    }
+  }
   if (message == WM_KEYDOWN && wparam == VK_RETURN) {
     if (control_id == kAddressBarId) NavigateToAddress();
     else if (control_id == kFindEditId) FindInPage(true, true);
