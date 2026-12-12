@@ -472,6 +472,8 @@ bool BrowserCtrlHandler::OnPreKeyEvent(CefRefPtr<CefBrowser> browser,
   else if (control && (event.windows_key_code == VK_TAB ||
                        event.windows_key_code == VK_NEXT))
     action = shift ? 6 : 5;
+  else if (control && shift && event.windows_key_code == VK_PRIOR) action = 29;
+  else if (control && shift && event.windows_key_code == VK_NEXT) action = 30;
   else if (control && event.windows_key_code == VK_PRIOR) action = 6;
   else if (alt && event.windows_key_code == VK_LEFT) action = 7;
   else if (alt && event.windows_key_code == VK_RIGHT) action = 8;
