@@ -9,6 +9,7 @@
 #include <objbase.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -1494,25 +1495,28 @@ LRESULT CALLBACK AddressBarSubclassProc(HWND window, UINT message,
     if (message == WM_LBUTTONDOWN) {
       g_tab_drag_session.Begin(
           GetTabDragSourceIndex(window, vertical, x, y), count, x, y);
-    } else if ((message == WM_MOUSEMOVE || message == WM_LBUTTONUP) &&
+    } else if (message == WM_MOUSEMOVE &&
                (g_tab_drag_session.IsDragging() ||
                 (GetKeyState(VK_LBUTTON) & 0x8000) != 0)) {
       const int coordinate = vertical ? y : x;
       const int target = GetTabDragTargetIndex(window, vertical, coordinate);
       g_tab_drag_session.Update(x, y, target, count,
           GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
-      if (message == WM_MOUSEMOVE && g_tab_drag_session.IsDragging()) {
+      if (g_tab_drag_session.IsDragging()) {
         SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
         return 0;
       }
-      if (message == WM_LBUTTONUP) {
-        const bool was_dragging = g_tab_drag_session.IsDragging();
-        const auto move = g_tab_drag_session.Finish(count);
-        if (move) ApplyTabDragMove(GetParent(window), vertical, *move);
-        if (was_dragging || move) {
-          SetCursor(LoadCursorW(nullptr, IDC_ARROW));
-          return 0;
-        }
+    } else if (message == WM_LBUTTONUP) {
+      const bool was_dragging = g_tab_drag_session.IsDragging();
+      const int coordinate = vertical ? y : x;
+      const int target = GetTabDragTargetIndex(window, vertical, coordinate);
+      g_tab_drag_session.Update(x, y, target, count,
+          GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
+      const auto move = g_tab_drag_session.Finish(count);
+      if (move) ApplyTabDragMove(GetParent(window), vertical, *move);
+      if (was_dragging || move) {
+        SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+        return 0;
       }
     } else if (message == WM_CANCELMODE || message == WM_CAPTURECHANGED) {
       g_tab_drag_session.Cancel();
