@@ -280,6 +280,21 @@ def check_vertical_tabs_and_keyboard(root=ROOT):
                      "event.windows_key_code == VK_NEXT"):
         if required not in handler:
             errors.append(f"CEF keyboard routing is missing: {required}")
+    if ("void MoveTab(int identifier, int direction)" not in handler_header or
+            "std::rotate(it - 1, it, it + 1)" not in handler or
+            "std::rotate(it, it + 1, it + 2)" not in handler):
+        errors.append("tab reordering must preserve the relative order of neighboring tabs")
+    for required in ("action = 29", "action = 30",
+                     "g_handler->MoveTab(active->GetIdentifier()",
+                     "control && shift && wparam == VK_PRIOR",
+                     "control && shift && wparam == VK_NEXT"):
+        if required not in gui:
+            errors.append(f"Win32 tab reordering shortcut is missing: {required}")
+    for required in ("action = 29", "action = 30",
+                     "control && shift && event.windows_key_code == VK_PRIOR",
+                     "control && shift && event.windows_key_code == VK_NEXT"):
+        if required not in handler:
+            errors.append(f"CEF tab reordering shortcut is missing: {required}")
     if "g_find_bar_visible = false" not in gui or "control_id == kFindEditId" not in gui:
         errors.append("find-in-page must start hidden and support Escape from its edit field")
     return errors
