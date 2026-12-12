@@ -78,6 +78,7 @@ The **VPN: Off / VPN: On** toolbar indicator polls Windows' reported RAS connect
 | Ctrl+R / F5 | Reload |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
 | Ctrl+PageDown / Ctrl+PageUp | Next / previous tab |
+| Ctrl+Shift+PageDown / Ctrl+Shift+PageUp | Move the active tab right / left |
 | Ctrl+1 ... Ctrl+9 | Select tab 1 ... 9 |
 | Ctrl+Shift+V | Toggle the vertical tab rail |
 | Alt+Left / Alt+Right | Back / forward |
