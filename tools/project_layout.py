@@ -24,6 +24,8 @@ MODULES = {
                       "password_generator.h", "password_generator.cpp"),
     "src/tabs": ("vertical_tabs.h", "vertical_tabs.cpp",
                   "vertical_tabs_model.h", "vertical_tabs_model.cpp"),
+    "src/tab_drag_drop": ("drag_drop_session.h", "drag_drop_session.cpp",
+                          "drag_drop_target.h", "drag_drop_target.cpp"),
     "src/settings": ("browser_settings.h", "browser_settings.cpp",
                      "settings_validation.h", "settings_validation.cpp"),
     "src/vpn": ("system_vpn.h", "system_vpn.cpp",
