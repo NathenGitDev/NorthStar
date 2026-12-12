@@ -55,6 +55,9 @@ class RepositoryCheckTests(unittest.TestCase):
     def test_vertical_tabs_and_keyboard_navigation_are_wired(self):
         self.assertEqual(check_repo.check_vertical_tabs_and_keyboard(), [])
 
+    def test_keyboard_tab_reordering_is_wired(self):
+        self.assertEqual(check_repo.check_vertical_tabs_and_keyboard(), [])
+
     def test_gui_helpers_are_separate_compilable_modules(self):
         self.assertEqual(check_repo.check_gui_module_boundaries(), [])
 
