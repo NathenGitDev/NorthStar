@@ -84,6 +84,24 @@ void BrowserCtrlHandler::ActivateTab(int identifier) {
   NotifyActiveTabChanged();
 }
 
+void BrowserCtrlHandler::MoveTab(int identifier, int direction) {
+  if (direction != -1 && direction != 1) return;
+  const auto it = std::find_if(tabs_.begin(), tabs_.end(),
+      [identifier](const Tab& tab) {
+        return tab.browser && tab.browser->GetIdentifier() == identifier;
+      });
+  if (it == tabs_.end()) return;
+
+  if (direction < 0) {
+    if (it == tabs_.begin()) return;
+    std::rotate(it - 1, it, it + 1);
+  } else {
+    if (it + 1 == tabs_.end()) return;
+    std::rotate(it, it + 1, it + 2);
+  }
+  NotifyTabsChanged();
+}
+
 void BrowserCtrlHandler::CloseTab(int identifier) {
   Tab* tab = FindTab(identifier);
   if (!tab || !tab->browser) return;
