@@ -62,6 +62,7 @@ class BrowserCtrlHandler final : public CefClient,
                  CefRefPtr<CefRequestContext> request_context,
                  bool private_mode);
   void ActivateTab(int identifier);
+  void MoveTab(int identifier, int direction);
   void CloseTab(int identifier);
   void CloseAllTabs();
   void SetVerticalTabsLayout(bool enabled, int width);
