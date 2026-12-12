@@ -4,7 +4,7 @@ Northstar is an experimental native Windows browser built with **C++ and Chromiu
 
 ## Browser features
 
-- Multi-tab browsing with a native tab strip, tab switching, creation, and closing
+- Multi-tab browsing with a native tab strip, tab switching, creation, closing, and drag-and-drop reordering in horizontal and vertical layouts
 - Compact icon-led browser toolbar with a tab strip, responsive navigation actions, and hover tooltips
 - File, Edit, View, History, Bookmarks, Tools, and Help commands are grouped in the toolbar menu
 - Shared dark Fluent-inspired Win32 theme with custom tabs, rounded buttons, and card-style settings panels
@@ -81,6 +81,8 @@ The **VPN: Off / VPN: On** toolbar indicator polls Windows' reported RAS connect
 | Ctrl+Shift+PageDown / Ctrl+Shift+PageUp | Move the active tab right / left |
 | Ctrl+1 ... Ctrl+9 | Select tab 1 ... 9 |
 | Ctrl+Shift+V | Toggle the vertical tab rail |
+
+Drag a tab left or right in the horizontal strip, or up and down in the vertical rail, to reorder it.
 | Alt+Left / Alt+Right | Back / forward |
 
 ## Requirements
