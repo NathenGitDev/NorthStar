@@ -54,6 +54,8 @@ add_executable(BrowserCtrl WIN32
   src/engine/browser_window_config.cpp
   src/tabs/vertical_tabs.cpp
   src/tabs/vertical_tabs_model.cpp
+  src/tab_drag_drop/drag_drop_session.cpp
+  src/tab_drag_drop/drag_drop_target.cpp
   src/vpn/system_vpn.cpp
   src/vpn/windows_vpn_provider.cpp
 )
